@@ -4,6 +4,8 @@ from pathlib import Path
 from datetime import date
 import io
 import joblib
+import math
+import airportsdata
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -22,6 +24,81 @@ RISK_LOW, RISK_HIGH = 0.15, 0.30
 
 st.set_page_config(page_title="航班延误智能预警平台", page_icon="✈️",
                    layout="wide", initial_sidebar_state="expanded")
+# ================================
+# 全球机场数据库
+# ================================
+
+@st.cache_resource
+def load_airports():
+
+    data = airportsdata.load("IATA")
+
+    # 只保留具有有效经纬度的机场
+    valid_airports = {}
+
+    for code, airport in data.items():
+
+        if (
+            airport.get("lat") is not None
+            and airport.get("lon") is not None
+            and airport.get("name")
+        ):
+            valid_airports[code] = airport
+
+    return valid_airports
+
+
+airports = load_airports()
+
+
+# ================================
+# 机场下拉框显示名称
+# ================================
+
+def airport_label(code):
+
+    airport = airports[code]
+
+    return f"{airport['name']}（{code}）"
+
+
+# ================================
+# 自动计算机场间距离
+# ================================
+
+def calculate_distance(dep_code, arr_code):
+
+    if dep_code == arr_code:
+        return 0.0
+
+    dep = airports[dep_code]
+    arr = airports[arr_code]
+
+    lat1 = math.radians(dep["lat"])
+    lon1 = math.radians(dep["lon"])
+
+    lat2 = math.radians(arr["lat"])
+    lon2 = math.radians(arr["lon"])
+
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat1)
+        * math.cos(lat2)
+        * math.sin(dlon / 2) ** 2
+    )
+
+    c = 2 * math.asin(math.sqrt(a))
+
+    # 计算球面直线距离（公里）
+    distance_km = 6371.0088 * c
+
+    # 转换为英里，保持与BTS训练数据一致
+    distance_miles = distance_km * 0.621371
+
+    return round(distance_miles, 1)
 
 @st.cache_resource
 def load_model():
@@ -131,20 +208,93 @@ with st.sidebar:
 tab1, tab2, tab3 = st.tabs(["单航班预测", "批量航班预警", "模型表现与说明"])
 
 with tab1:
+
     st.subheader("单航班风险预测")
+
+    st.markdown("### ✈️ 航班基本信息")
+
     c1, c2, c3 = st.columns(3)
+
+    # 航空公司
     with c1:
-        airline = st.text_input("航空公司代码", "AA", help="例如 AA、DL、WN、F9")
-        origin = st.text_input("出发机场代码", "JFK")
+
+        airline = st.text_input(
+            "航空公司代码",
+            "AA",
+            help="例如 AA、DL、WN、F9"
+        )
+
+    # 出发机场
+    airport_codes = sorted(airports.keys())
+
     with c2:
-        dest = st.text_input("到达机场代码", "LAX")
-        flight_date = st.date_input("计划起飞日期", value=date(2025, 7, 15)
-                                    , min_value=date(2000,1,1), max_value=date(2035,12,31))
+
+        origin = st.selectbox(
+            "出发机场",
+            airport_codes,
+            index=airport_codes.index("JFK"),
+            format_func=airport_label
+        )
+
+    # 到达机场
     with c3:
+
+        dest = st.selectbox(
+            "到达机场",
+            airport_codes,
+            index=airport_codes.index("LAX"),
+            format_func=airport_label
+        )
+
+    st.markdown("### 📅 航班计划信息")
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+
+        flight_date = st.date_input(
+            "计划起飞日期",
+            value=date(2025, 7, 15),
+            min_value=date(2000, 1, 1),
+            max_value=date(2035, 12, 31)
+        )
+
+    with c2:
+
         dep_time = st.time_input("计划起飞时间")
-        distance = st.number_input("航段距离（英里）", min_value=1.0, max_value=10000.0,
-                                   value=2475.0, step=10.0)
-    if st.button("预测该航班风险", type="primary", use_container_width=True):
+
+    with c3:
+
+        if origin != dest:
+
+            distance = calculate_distance(origin, dest)
+
+            st.metric(
+                "自动测算航段距离",
+                f"{distance:,.1f} 英里"
+            )
+
+            st.caption(
+                f"约 {distance / 0.621371:,.1f} 公里"
+            )
+
+        else:
+
+            distance = 0.0
+
+            st.error("出发机场和到达机场不能相同。")
+
+    st.info(
+        "航段距离根据机场经纬度计算，为机场间球面直线距离，"
+        "并非实际飞行航路距离。"
+    )
+   if st.button("预测该航班风险", type="primary", use_container_width=True):
+
+    if origin == dest:
+
+        st.error("出发机场和到达机场不能相同，请重新选择。")
+
+    else:
         dow = flight_date.isoweekday()
         raw = pd.DataFrame([{
             "OP_UNIQUE_CARRIER": airline.strip().upper(),
