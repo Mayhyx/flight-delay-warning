@@ -288,38 +288,55 @@ with tab1:
         "航段距离根据机场经纬度计算，为机场间球面直线距离，"
         "并非实际飞行航路距离。"
     )
-   if st.button("预测该航班风险", type="primary", use_container_width=True):
+       if st.button("预测该航班风险", type="primary", use_container_width=True):
 
-    if origin == dest:
+        if origin == dest:
+            st.error("出发机场和到达机场不能相同，请重新选择。")
 
-        st.error("出发机场和到达机场不能相同，请重新选择。")
+        else:
+            dow = flight_date.isoweekday()
 
-    else:
-        dow = flight_date.isoweekday()
-        raw = pd.DataFrame([{
-            "OP_UNIQUE_CARRIER": airline.strip().upper(),
-            "ORIGIN": origin.strip().upper(), "DEST": dest.strip().upper(),
-            "CRS_DEP_TIME": dep_time.hour * 100 + dep_time.minute,
-            "DAY_OF_WEEK": dow, "DISTANCE": distance,
-            "DAY_OF_MONTH": flight_date.day, "MONTH": flight_date.month,
-        }])
-        try:
-            out = score_flights(raw, model, threshold_mode).iloc[0]
-            p = float(out["预测延误概率"])
-            a, b, c = st.columns(3)
-            a.metric("预测延误概率", f"{p:.1%}")
-            b.metric("风险等级", str(out["风险等级"]))
-            c.metric("预警判定", str(out["预警判定"]))
-            st.progress(min(max(p, 0.0), 1.0))
-            st.write(f"起飞时段：**{out['起飞时段']}**　｜　本次判定阈值：**{out['本次判定阈值']:.3f}**")
-            if out["预警判定"] == "建议预警":
-                st.warning("该航班达到当前预警阈值，建议纳入重点关注名单。")
-            else:
-                st.success("该航班未达到当前预警阈值；这不代表航班一定准点。")
-            st.caption("结果是统计模型给出的风险估计，不是确定性结论，也不替代航空运行控制人员判断。")
-        except Exception as e:
-            st.error(f"预测失败，请检查输入字段：{e}")
+            raw = pd.DataFrame([{
+                "OP_UNIQUE_CARRIER": airline.strip().upper(),
+                "ORIGIN": origin.strip().upper(),
+                "DEST": dest.strip().upper(),
+                "CRS_DEP_TIME": dep_time.hour * 100 + dep_time.minute,
+                "DAY_OF_WEEK": dow,
+                "DISTANCE": distance,
+                "DAY_OF_MONTH": flight_date.day,
+                "MONTH": flight_date.month,
+            }])
 
+            try:
+                out = score_flights(raw, model, threshold_mode).iloc[0]
+
+                p = float(out["预测延误概率"])
+
+                a, b, c = st.columns(3)
+
+                a.metric("预测延误概率", f"{p:.1%}")
+                b.metric("风险等级", str(out["风险等级"]))
+                c.metric("预警判定", str(out["预警判定"]))
+
+                st.progress(min(max(p, 0.0), 1.0))
+
+                st.write(
+                    f"起飞时段：**{out['起飞时段']}**"
+                    f"　｜　本次判定阈值：**{out['本次判定阈值']:.3f}**"
+                )
+
+                if out["预警判定"] == "建议预警":
+                    st.warning("该航班达到当前预警阈值，建议纳入重点关注名单。")
+                else:
+                    st.success("该航班未达到当前预警阈值；这不代表航班一定准点。")
+
+                st.caption(
+                    "结果是统计模型给出的风险估计，不是确定性结论，"
+                    "也不替代航空运行控制人员判断。"
+                )
+
+            except Exception as e:
+                st.error(f"预测失败，请检查输入字段：{e}")
 with tab2:
     st.subheader("批量航班预测与预警清单")
     st.write("上传CSV，平台将逐行计算延误概率、风险等级及预警判定。")
