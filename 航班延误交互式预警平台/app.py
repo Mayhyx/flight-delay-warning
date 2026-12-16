@@ -134,7 +134,7 @@ with tab1:
     st.subheader("单航班风险预测")
     c1, c2, c3 = st.columns(3)
     with c1:
-        airline = st.text_input("承运人代码", "AA", help="例如 AA、DL、WN、F9")
+        airline = st.text_input("航空公司代码", "AA", help="例如 AA、DL、WN、F9")
         origin = st.text_input("出发机场代码", "JFK")
     with c2:
         dest = st.text_input("到达机场代码", "LAX")
