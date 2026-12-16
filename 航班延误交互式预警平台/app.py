@@ -207,9 +207,17 @@ with st.sidebar:
 
 tab1, tab2, tab3 = st.tabs(["单航班预测", "批量航班预警", "模型表现与说明"])
 
+# ==========================================
+# Tab 1：单航班预测
+# ==========================================
+
 with tab1:
 
     st.subheader("单航班风险预测")
+
+    # ------------------------------
+    # 一、航班基本信息
+    # ------------------------------
 
     st.markdown("### ✈️ 航班基本信息")
 
@@ -217,41 +225,46 @@ with tab1:
 
     # 航空公司
     with c1:
-
         airline = st.text_input(
             "航空公司代码",
-            "AA",
-            help="例如 AA、DL、WN、F9"
+            value="AA",
+            help="例如 AA、DL、WN、F9、CA"
         )
 
-    # 出发机场
+    # 获取机场列表
     airport_codes = sorted(airports.keys())
 
-    with c2:
+    # 设置默认机场
+    default_origin = "JFK" if "JFK" in airport_codes else airport_codes[0]
+    default_dest = "LAX" if "LAX" in airport_codes else airport_codes[-1]
 
+    # 出发机场
+    with c2:
         origin = st.selectbox(
             "出发机场",
-            airport_codes,
-            index=airport_codes.index("JFK"),
+            options=airport_codes,
+            index=airport_codes.index(default_origin),
             format_func=airport_label
         )
 
     # 到达机场
     with c3:
-
         dest = st.selectbox(
             "到达机场",
-            airport_codes,
-            index=airport_codes.index("LAX"),
+            options=airport_codes,
+            index=airport_codes.index(default_dest),
             format_func=airport_label
         )
+
+    # ------------------------------
+    # 二、航班计划信息
+    # ------------------------------
 
     st.markdown("### 📅 航班计划信息")
 
     c1, c2, c3 = st.columns(3)
 
     with c1:
-
         flight_date = st.date_input(
             "计划起飞日期",
             value=date(2025, 7, 15),
@@ -260,14 +273,19 @@ with tab1:
         )
 
     with c2:
-
-        dep_time = st.time_input("计划起飞时间")
+        dep_time = st.time_input(
+            "计划起飞时间"
+        )
 
     with c3:
 
         if origin != dest:
 
-            distance = calculate_distance(origin, dest)
+            # 自动计算距离（英里）
+            distance = calculate_distance(
+                origin,
+                dest
+            )
 
             st.metric(
                 "自动测算航段距离",
@@ -282,61 +300,148 @@ with tab1:
 
             distance = 0.0
 
-            st.error("出发机场和到达机场不能相同。")
+            st.error(
+                "出发机场和到达机场不能相同，请重新选择。"
+            )
 
     st.info(
-        "航段距离根据机场经纬度计算，为机场间球面直线距离，"
+        "距离根据机场经纬度计算，为机场间球面直线距离，"
         "并非实际飞行航路距离。"
     )
-       if st.button("预测该航班风险", type="primary", use_container_width=True):
 
+    # ------------------------------
+    # 三、航班延误预测
+    # ------------------------------
+
+    st.markdown("---")
+
+    if st.button(
+        "预测该航班风险",
+        type="primary",
+        use_container_width=True
+    ):
+
+        # 检查机场
         if origin == dest:
-            st.error("出发机场和到达机场不能相同，请重新选择。")
+
+            st.error(
+                "出发机场和到达机场不能相同，请重新选择。"
+            )
+
+        elif not airline.strip():
+
+            st.error(
+                "请输入航空公司代码。"
+            )
 
         else:
+
+            # 获取星期
             dow = flight_date.isoweekday()
 
+            # 构造模型输入数据
             raw = pd.DataFrame([{
+
                 "OP_UNIQUE_CARRIER": airline.strip().upper(),
+
                 "ORIGIN": origin.strip().upper(),
+
                 "DEST": dest.strip().upper(),
-                "CRS_DEP_TIME": dep_time.hour * 100 + dep_time.minute,
+
+                "CRS_DEP_TIME": (
+                    dep_time.hour * 100
+                    + dep_time.minute
+                ),
+
                 "DAY_OF_WEEK": dow,
+
                 "DISTANCE": distance,
+
                 "DAY_OF_MONTH": flight_date.day,
+
                 "MONTH": flight_date.month,
+
             }])
 
+            # 调用原有XGBoost模型
             try:
-                out = score_flights(raw, model, threshold_mode).iloc[0]
 
-                p = float(out["预测延误概率"])
+                out = score_flights(
+                    raw,
+                    model,
+                    threshold_mode
+                ).iloc[0]
+
+                # 获取预测概率
+                p = float(
+                    out["预测延误概率"]
+                )
+
+                # 展示预测结果
+                st.markdown("### 📊 延误风险预测结果")
 
                 a, b, c = st.columns(3)
 
-                a.metric("预测延误概率", f"{p:.1%}")
-                b.metric("风险等级", str(out["风险等级"]))
-                c.metric("预警判定", str(out["预警判定"]))
-
-                st.progress(min(max(p, 0.0), 1.0))
-
-                st.write(
-                    f"起飞时段：**{out['起飞时段']}**"
-                    f"　｜　本次判定阈值：**{out['本次判定阈值']:.3f}**"
+                a.metric(
+                    "预测延误概率",
+                    f"{p:.1%}"
                 )
 
-                if out["预警判定"] == "建议预警":
-                    st.warning("该航班达到当前预警阈值，建议纳入重点关注名单。")
-                else:
-                    st.success("该航班未达到当前预警阈值；这不代表航班一定准点。")
+                b.metric(
+                    "风险等级",
+                    str(out["风险等级"])
+                )
 
+                c.metric(
+                    "预警判定",
+                    str(out["预警判定"])
+                )
+
+                # 概率进度条
+                st.progress(
+                    min(max(p, 0.0), 1.0)
+                )
+
+                # 展示起飞时段及阈值
+                st.write(
+                    f"起飞时段：**{out['起飞时段']}**"
+                    f"　｜　本次判定阈值："
+                    f"**{out['本次判定阈值']:.3f}**"
+                )
+
+                # 预警提示
+                if out["预警判定"] == "建议预警":
+
+                    st.warning(
+                        "该航班达到当前预警阈值，"
+                        "建议纳入重点关注名单。"
+                    )
+
+                else:
+
+                    st.success(
+                        "该航班未达到当前预警阈值；"
+                        "这不代表航班一定准点。"
+                    )
+
+                # 使用说明
                 st.caption(
-                    "结果是统计模型给出的风险估计，不是确定性结论，"
-                    "也不替代航空运行控制人员判断。"
+                    "结果是统计模型给出的风险估计，"
+                    "不是确定性结论，也不替代航空运行控制人员判断。"
                 )
 
             except Exception as e:
-                st.error(f"预测失败，请检查输入字段：{e}")
+
+                st.error(
+                    f"预测失败，请检查输入字段：{e}"
+                )
+
+
+# ==========================================
+# Tab 2：批量航班预测
+# 从这里开始保留你原来的代码
+# ==========================================
+
 with tab2:
     st.subheader("批量航班预测与预警清单")
     st.write("上传CSV，平台将逐行计算延误概率、风险等级及预警判定。")
