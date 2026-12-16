@@ -310,7 +310,77 @@ tab1, tab2, tab3 = st.tabs(["单航班预测", "批量航班预警", "模型表�
 with tab1:
 
     st.subheader("单航班风险预测")
+        # ==========================================
+    # 航空公司名称及代码
+    # ==========================================
 
+    CHINA_AIRLINES = {
+        "CA": "中国国际航空",
+        "MU": "中国东方航空",
+        "CZ": "中国南方航空",
+        "3U": "四川航空",
+        "HU": "海南航空",
+        "ZH": "深圳航空",
+        "MF": "厦门航空",
+        "SC": "山东航空",
+        "9C": "春秋航空",
+        "HO": "吉祥航空",
+        "GS": "天津航空",
+        "GJ": "长龙航空",
+        "KN": "中国联合航空",
+        "TV": "西藏航空",
+        "EU": "成都航空",
+        "JD": "首都航空",
+        "NS": "河北航空",
+        "KY": "昆明航空",
+        "DR": "瑞丽航空",
+        "QW": "青岛航空",
+        "DZ": "东海航空",
+        "GX": "北部湾航空",
+        "FU": "福州航空",
+        "BK": "奥凯航空",
+        "JR": "幸福航空",
+        "LT": "龙江航空"
+    }
+
+    INTERNATIONAL_AIRLINES = {
+        "AA": "American Airlines",
+        "DL": "Delta Air Lines",
+        "UA": "United Airlines",
+        "WN": "Southwest Airlines",
+        "AS": "Alaska Airlines",
+        "B6": "JetBlue Airways",
+        "NK": "Spirit Airlines",
+        "F9": "Frontier Airlines",
+        "G4": "Allegiant Air",
+        "HA": "Hawaiian Airlines",
+        "AC": "Air Canada",
+        "BA": "British Airways",
+        "AF": "Air France",
+        "LH": "Lufthansa",
+        "EK": "Emirates",
+        "QR": "Qatar Airways",
+        "SQ": "Singapore Airlines",
+        "NH": "All Nippon Airways",
+        "JL": "Japan Airlines",
+        "KE": "Korean Air",
+        "OZ": "Asiana Airlines",
+        "CX": "Cathay Pacific",
+        "QF": "Qantas Airways",
+        "TK": "Turkish Airlines",
+        "KL": "KLM",
+        "VS": "Virgin Atlantic"
+    }
+
+    def airline_label(code):
+        if code in CHINA_AIRLINES:
+            return f"{CHINA_AIRLINES[code]}（{code}）"
+        return f"{INTERNATIONAL_AIRLINES[code]}（{code}）"
+
+    airline_codes = (
+        list(CHINA_AIRLINES.keys())
+        + list(INTERNATIONAL_AIRLINES.keys())
+    )
     # ==========================================
     # 一、国内机场中文名称
     # ==========================================
@@ -388,10 +458,11 @@ with tab1:
     c1, c2, c3 = st.columns(3)
 
     with c1:
-        airline = st.text_input(
-            "航空公司代码",
-            value="AA",
-            help="例如 AA、DL、WN、F9、CA"
+        airline = st.selectbox(
+            "航空公司",
+            options=airline_codes,
+            index=airline_codes.index("CA"),
+            format_func=airline_label
         )
 
     # 国内机场优先显示，其他国际机场按代码排序
