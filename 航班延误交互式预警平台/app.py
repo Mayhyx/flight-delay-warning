@@ -55,11 +55,103 @@ airports = load_airports()
 # 机场下拉框显示名称
 # ================================
 
+# ==========================================
+# 国内机场中文名称数据库
+# ==========================================
+
+CHINA_AIRPORT_NAMES = {
+
+    "PEK": "北京首都国际机场",
+    "PKX": "北京大兴国际机场",
+
+    "PVG": "上海浦东国际机场",
+    "SHA": "上海虹桥国际机场",
+
+    "CAN": "广州白云国际机场",
+    "SZX": "深圳宝安国际机场",
+
+    "CTU": "成都双流国际机场",
+    "TFU": "成都天府国际机场",
+
+    "CKG": "重庆江北国际机场",
+
+    "HGH": "杭州萧山国际机场",
+    "NKG": "南京禄口国际机场",
+
+    "WUH": "武汉天河国际机场",
+    "XIY": "西安咸阳国际机场",
+
+    "KMG": "昆明长水国际机场",
+    "XMN": "厦门高崎国际机场",
+
+    "FOC": "福州长乐国际机场",
+    "CSX": "长沙黄花国际机场",
+
+    "CGO": "郑州新郑国际机场",
+    "TSN": "天津滨海国际机场",
+
+    "DLC": "大连周水子国际机场",
+    "SHE": "沈阳桃仙国际机场",
+
+    "HRB": "哈尔滨太平国际机场",
+    "URC": "乌鲁木齐天山国际机场",
+
+    "LXA": "拉萨贡嘎国际机场",
+
+    "HAK": "海口美兰国际机场",
+    "SYX": "三亚凤凰国际机场",
+
+    "TAO": "青岛胶东国际机场",
+    "TNA": "济南遥墙国际机场",
+
+    "NNG": "南宁吴圩国际机场",
+    "KWE": "贵阳龙洞堡国际机场",
+
+    "TYN": "太原武宿国际机场",
+    "INC": "银川河东国际机场",
+
+    "XNN": "西宁曹家堡国际机场",
+
+    "YNT": "烟台蓬莱国际机场",
+    "JHG": "西双版纳嘎洒国际机场",
+
+    "JJN": "泉州晋江国际机场",
+    "HFE": "合肥新桥国际机场",
+
+    "NGB": "宁波栎社国际机场",
+    "WNZ": "温州龙湾国际机场",
+
+    "SWA": "揭阳潮汕国际机场",
+    "ZUH": "珠海金湾机场",
+
+    "LJG": "丽江三义国际机场",
+    "DYG": "张家界荷花国际机场",
+
+    "YIW": "义乌机场",
+    "MIG": "绵阳南郊机场",
+
+    "YCU": "运城张孝机场",
+    "LYA": "洛阳北郊机场"
+}
+
+
+# ==========================================
+# 机场名称显示
+# ==========================================
+
 def airport_label(code):
 
     airport = airports[code]
 
-    return f"{airport['name']}（{code}）"
+    if code in CHINA_AIRPORT_NAMES:
+
+        name = CHINA_AIRPORT_NAMES[code]
+
+    else:
+
+        name = airport["name"]
+
+    return f"{name}（{code}）"
 
 
 # ================================
@@ -211,19 +303,90 @@ tab1, tab2, tab3 = st.tabs(["单航班预测", "批量航班预警", "模型表�
 # Tab 1：单航班预测
 # ==========================================
 
+# ==========================================
+# Tab 1：单航班预测
+# ==========================================
+
 with tab1:
 
     st.subheader("单航班风险预测")
 
-    # ------------------------------
-    # 一、航班基本信息
-    # ------------------------------
+    # ==========================================
+    # 一、国内机场中文名称
+    # ==========================================
+
+    CHINA_AIRPORT_NAMES = {
+        "PEK": "北京首都国际机场",
+        "PKX": "北京大兴国际机场",
+        "PVG": "上海浦东国际机场",
+        "SHA": "上海虹桥国际机场",
+        "CAN": "广州白云国际机场",
+        "SZX": "深圳宝安国际机场",
+        "CTU": "成都双流国际机场",
+        "TFU": "成都天府国际机场",
+        "CKG": "重庆江北国际机场",
+        "HGH": "杭州萧山国际机场",
+        "NKG": "南京禄口国际机场",
+        "WUH": "武汉天河国际机场",
+        "XIY": "西安咸阳国际机场",
+        "KMG": "昆明长水国际机场",
+        "XMN": "厦门高崎国际机场",
+        "FOC": "福州长乐国际机场",
+        "CSX": "长沙黄花国际机场",
+        "CGO": "郑州新郑国际机场",
+        "TSN": "天津滨海国际机场",
+        "DLC": "大连周水子国际机场",
+        "SHE": "沈阳桃仙国际机场",
+        "HRB": "哈尔滨太平国际机场",
+        "URC": "乌鲁木齐天山国际机场",
+        "LXA": "拉萨贡嘎国际机场",
+        "HAK": "海口美兰国际机场",
+        "SYX": "三亚凤凰国际机场",
+        "TAO": "青岛胶东国际机场",
+        "TNA": "济南遥墙国际机场",
+        "NNG": "南宁吴圩国际机场",
+        "KWE": "贵阳龙洞堡国际机场",
+        "TYN": "太原武宿国际机场",
+        "INC": "银川河东国际机场",
+        "XNN": "西宁曹家堡国际机场",
+        "YNT": "烟台蓬莱国际机场",
+        "JHG": "西双版纳嘎洒国际机场",
+        "JJN": "泉州晋江国际机场",
+        "HFE": "合肥新桥国际机场",
+        "NGB": "宁波栎社国际机场",
+        "WNZ": "温州龙湾国际机场",
+        "SWA": "揭阳潮汕国际机场",
+        "ZUH": "珠海金湾机场",
+        "LJG": "丽江三义国际机场",
+        "DYG": "张家界荷花国际机场",
+        "YIW": "义乌机场",
+        "MIG": "绵阳南郊机场",
+        "YCU": "运城张孝机场",
+        "LYA": "洛阳北郊机场"
+    }
+
+    # ==========================================
+    # 二、机场名称显示函数
+    # ==========================================
+
+    def airport_label(code):
+        airport = airports[code]
+
+        if code in CHINA_AIRPORT_NAMES:
+            name = CHINA_AIRPORT_NAMES[code]
+        else:
+            name = airport["name"]
+
+        return f"{name}（{code}）"
+
+    # ==========================================
+    # 三、航班基本信息
+    # ==========================================
 
     st.markdown("### ✈️ 航班基本信息")
 
     c1, c2, c3 = st.columns(3)
 
-    # 航空公司
     with c1:
         airline = st.text_input(
             "航空公司代码",
@@ -231,14 +394,30 @@ with tab1:
             help="例如 AA、DL、WN、F9、CA"
         )
 
-    # 获取机场列表
-    airport_codes = sorted(airports.keys())
+    # 国内机场优先显示，其他国际机场按代码排序
+    china_codes = [
+        code for code in CHINA_AIRPORT_NAMES
+        if code in airports
+    ]
 
-    # 设置默认机场
-    default_origin = "JFK" if "JFK" in airport_codes else airport_codes[0]
-    default_dest = "LAX" if "LAX" in airport_codes else airport_codes[-1]
+    international_codes = [
+        code for code in airports.keys()
+        if code not in CHINA_AIRPORT_NAMES
+    ]
 
-    # 出发机场
+    airport_codes = china_codes + sorted(international_codes)
+
+    # 默认出发和到达机场
+    default_origin = (
+        "PVG" if "PVG" in airport_codes
+        else airport_codes[0]
+    )
+
+    default_dest = (
+        "CAN" if "CAN" in airport_codes
+        else airport_codes[-1]
+    )
+
     with c2:
         origin = st.selectbox(
             "出发机场",
@@ -247,7 +426,6 @@ with tab1:
             format_func=airport_label
         )
 
-    # 到达机场
     with c3:
         dest = st.selectbox(
             "到达机场",
@@ -256,9 +434,9 @@ with tab1:
             format_func=airport_label
         )
 
-    # ------------------------------
-    # 二、航班计划信息
-    # ------------------------------
+    # ==========================================
+    # 四、航班计划信息
+    # ==========================================
 
     st.markdown("### 📅 航班计划信息")
 
@@ -278,10 +456,8 @@ with tab1:
         )
 
     with c3:
-
         if origin != dest:
 
-            # 自动计算距离（英里）
             distance = calculate_distance(
                 origin,
                 dest
@@ -297,7 +473,6 @@ with tab1:
             )
 
         else:
-
             distance = 0.0
 
             st.error(
@@ -305,15 +480,15 @@ with tab1:
             )
 
     st.info(
-        "距离根据机场经纬度计算，为机场间球面直线距离，"
-        "并非实际飞行航路距离。"
+        "航段距离根据机场经纬度计算，"
+        "采用球面直线距离，并非实际飞行航路距离。"
     )
 
-    # ------------------------------
-    # 三、航班延误预测
-    # ------------------------------
-
     st.markdown("---")
+
+    # ==========================================
+    # 五、执行航班风险预测
+    # ==========================================
 
     if st.button(
         "预测该航班风险",
@@ -321,7 +496,6 @@ with tab1:
         use_container_width=True
     ):
 
-        # 检查机场
         if origin == dest:
 
             st.error(
@@ -336,34 +510,22 @@ with tab1:
 
         else:
 
-            # 获取星期
             dow = flight_date.isoweekday()
 
-            # 构造模型输入数据
             raw = pd.DataFrame([{
-
                 "OP_UNIQUE_CARRIER": airline.strip().upper(),
-
                 "ORIGIN": origin.strip().upper(),
-
                 "DEST": dest.strip().upper(),
-
                 "CRS_DEP_TIME": (
                     dep_time.hour * 100
                     + dep_time.minute
                 ),
-
                 "DAY_OF_WEEK": dow,
-
                 "DISTANCE": distance,
-
                 "DAY_OF_MONTH": flight_date.day,
-
                 "MONTH": flight_date.month,
-
             }])
 
-            # 调用原有XGBoost模型
             try:
 
                 out = score_flights(
@@ -372,13 +534,13 @@ with tab1:
                     threshold_mode
                 ).iloc[0]
 
-                # 获取预测概率
                 p = float(
                     out["预测延误概率"]
                 )
 
-                # 展示预测结果
-                st.markdown("### 📊 延误风险预测结果")
+                st.markdown(
+                    "### 📊 延误风险预测结果"
+                )
 
                 a, b, c = st.columns(3)
 
@@ -397,19 +559,16 @@ with tab1:
                     str(out["预警判定"])
                 )
 
-                # 概率进度条
                 st.progress(
                     min(max(p, 0.0), 1.0)
                 )
 
-                # 展示起飞时段及阈值
                 st.write(
                     f"起飞时段：**{out['起飞时段']}**"
                     f"　｜　本次判定阈值："
                     f"**{out['本次判定阈值']:.3f}**"
                 )
 
-                # 预警提示
                 if out["预警判定"] == "建议预警":
 
                     st.warning(
@@ -424,10 +583,14 @@ with tab1:
                         "这不代表航班一定准点。"
                     )
 
-                # 使用说明
                 st.caption(
                     "结果是统计模型给出的风险估计，"
                     "不是确定性结论，也不替代航空运行控制人员判断。"
+                )
+
+                st.caption(
+                    "注意：当前模型主要基于美国 BTS 航班数据训练，"
+                    "中国机场的预测结果尚不能视为经过充分验证的结果。"
                 )
 
             except Exception as e:
@@ -435,8 +598,6 @@ with tab1:
                 st.error(
                     f"预测失败，请检查输入字段：{e}"
                 )
-
-
 # ==========================================
 # Tab 2：批量航班预测
 # 从这里开始保留你原来的代码
